@@ -176,6 +176,8 @@ cpu_apic_model_capable(void)
         case CPU_PENTIUM3:
         case CPU_PENTIUM4W:
         case CPU_PENTIUM4N:
+        case CPU_PENTIUM4P:
+        case CPU_PENTIUM4EE:
         case CPU_GENERICINTEL:
             return 1;
 

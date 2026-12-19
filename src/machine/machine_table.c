@@ -84,6 +84,8 @@ const machine_filter_t machine_types[] = {
     { "[1998] Socket 370",                MACHINE_TYPE_SOCKET370   },
     { "[2000] Socket 423",                MACHINE_TYPE_SOCKET423   },
     { "[2001] Socket 478",                MACHINE_TYPE_SOCKET478   },
+    { "[2004] Socket 775",                MACHINE_TYPE_SOCKET775   },
+    { "[2009] Socket 1156",               MACHINE_TYPE_SOCKET1156  },
     { "Miscellaneous",                    MACHINE_TYPE_MISC        }
 };
 
@@ -32583,6 +32585,7 @@ const machine_t machines[] = {
             .min_multi = 1.0,
             .max_multi = 20.0
         },
+        
         .bus_flags = MACHINE_PS2_NOISA,
         .flags = MACHINE_IDE_DUAL | MACHINE_SOUND | MACHINE_APM | MACHINE_ACPI | MACHINE_USB,
         .ram = {

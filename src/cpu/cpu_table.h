@@ -88,6 +88,8 @@ enum {
     CPU_PENTIUM3,
     CPU_PENTIUM4W,
     CPU_PENTIUM4N,
+    CPU_PENTIUM4P,
+    CPU_PENTIUM4EE,
     CPU_GENERICINTEL,
 };
 
@@ -125,6 +127,8 @@ enum {
 #define CPU_PKG_SLOTA                (1ULL << 31)
 #define CPU_PKG_SOCKET423            (1ULL << 32)
 #define CPU_PKG_SOCKET478            (1ULL << 33)
+#define CPU_PKG_SOCKET775            (1ULL << 34)
+#define CPU_PKG_SOCKET1156           (1ULL << 35)
 
 #define CPU_SUPPORTS_DYNAREC 1
 #define CPU_REQUIRES_DYNAREC 2

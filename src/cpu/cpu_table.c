@@ -11482,7 +11482,7 @@ const cpu_family_t cpu_families[] = {
         }
     },
         {
-        .package       = CPU_PKG_SOCKET478,
+        .package       = CPU_PKG_SOCKET478| CPU_PKG_SOCKET775,
         .manufacturer  = "Intel",
         .name          = "Pentium 4 (Northwood)",
         .internal_name = "pentium4n",
@@ -11504,6 +11504,32 @@ const cpu_family_t cpu_families[] = {
             { "3000C",  CPU_PENTIUM4N, fpus_internal, 3000000000, 15.0, 1500, 0xf29, 0xf29, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
             { "3200C",  CPU_PENTIUM4N, fpus_internal, 3200000000, 16.0, 1500, 0xf29, 0xf29, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
             { "3400C",  CPU_PENTIUM4N, fpus_internal, 3400000000, 17.0, 1500, 0xf29, 0xf29, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { .name = "", 0 }
+        }
+    },
+        {
+        .package       = CPU_PKG_SOCKET478| CPU_PKG_SOCKET775,
+        .manufacturer  = "Intel",
+        .name          = "Pentium 4 (Prescott)",
+        .internal_name = "pentium4p",
+        .cpus          = (const CPU[]) {
+            { "2400A",  CPU_PENTIUM4P, fpus_internal, 2400000000, 18.0, 1500, 0xf33, 0xf33, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2800A",  CPU_PENTIUM4P, fpus_internal, 2800000000, 21.0, 1500, 0xf33, 0xf33, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2800E",  CPU_PENTIUM4P, fpus_internal, 2800000000, 14.0, 1500, 0xf34, 0xf34, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "3000E",  CPU_PENTIUM4P, fpus_internal, 3000000000, 15.0, 1500, 0xf34, 0xf34, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "3200E",  CPU_PENTIUM4P, fpus_internal, 3200000000, 16.0, 1500, 0xf34, 0xf34, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "3400E",  CPU_PENTIUM4P, fpus_internal, 3400000000, 17.0, 1500, 0xf34, 0xf34, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { .name = "", 0 }
+        }
+    },
+    {
+        .package       = CPU_PKG_SOCKET478 | CPU_PKG_SOCKET775,
+        .manufacturer  = "Intel",
+        .name          = "Pentium 4 Extreme Edition (Gallatin)",
+        .internal_name = "pentium4ee",
+        .cpus          = (const CPU[]) {
+            { "3200EE", CPU_PENTIUM4EE, fpus_internal, 3200000000, 16.0, 1500, 0xf25, 0xf25, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "3400EE", CPU_PENTIUM4EE, fpus_internal, 3400000000, 17.0, 1500, 0xf25, 0xf25, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
             { .name = "", 0 }
         }
     },
