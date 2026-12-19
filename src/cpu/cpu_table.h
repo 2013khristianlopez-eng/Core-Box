@@ -87,6 +87,7 @@ enum {
     CPU_ATHLON,
     CPU_PENTIUM3,
     CPU_PENTIUM4W,
+    CPU_PENTIUM4N,
     CPU_GENERICINTEL,
 };
 

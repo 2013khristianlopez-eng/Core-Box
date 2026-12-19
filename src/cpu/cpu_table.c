@@ -11481,6 +11481,33 @@ const cpu_family_t cpu_families[] = {
             { .name = "", 0 }
         }
     },
+        {
+        .package       = CPU_PKG_SOCKET478,
+        .manufacturer  = "Intel",
+        .name          = "Pentium 4 (Northwood)",
+        .internal_name = "pentium4n",
+        .cpus          = (const CPU[]) {
+            { "1600A",  CPU_PENTIUM4N, fpus_internal, 1600000000, 16.0, 1500, 0xf24, 0xf24, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "1800A",  CPU_PENTIUM4N, fpus_internal, 1800000000, 18.0, 1500, 0xf24, 0xf24, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2000A",  CPU_PENTIUM4N, fpus_internal, 2000000000, 20.0, 1500, 0xf24, 0xf24, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2200",   CPU_PENTIUM4N, fpus_internal, 2200000000, 22.0, 1500, 0xf24, 0xf24, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2400",   CPU_PENTIUM4N, fpus_internal, 2400000000, 24.0, 1500, 0xf24, 0xf24, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2400B",  CPU_PENTIUM4N, fpus_internal, 2400000000, 18.0, 1500, 0xf27, 0xf27, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2533",   CPU_PENTIUM4N, fpus_internal, 2533333333, 19.0, 1500, 0xf27, 0xf27, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2600",   CPU_PENTIUM4N, fpus_internal, 2600000000, 26.0, 1500, 0xf27, 0xf27, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2667",   CPU_PENTIUM4N, fpus_internal, 2666666667, 20.0, 1500, 0xf27, 0xf27, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2800B",  CPU_PENTIUM4N, fpus_internal, 2800000000, 21.0, 1500, 0xf27, 0xf27, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "3066",   CPU_PENTIUM4N, fpus_internal, 3066666667, 23.0, 1500, 0xf27, 0xf27, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2400C",  CPU_PENTIUM4N, fpus_internal, 2400000000, 12.0, 1500, 0xf29, 0xf29, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2600C",  CPU_PENTIUM4N, fpus_internal, 2600000000, 13.0, 1500, 0xf29, 0xf29, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "2800C",  CPU_PENTIUM4N, fpus_internal, 2800000000, 14.0, 1500, 0xf29, 0xf29, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "3000C",  CPU_PENTIUM4N, fpus_internal, 3000000000, 15.0, 1500, 0xf29, 0xf29, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "3200C",  CPU_PENTIUM4N, fpus_internal, 3200000000, 16.0, 1500, 0xf29, 0xf29, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { "3400C",  CPU_PENTIUM4N, fpus_internal, 3400000000, 17.0, 1500, 0xf29, 0xf29, 0, CPU_SUPPORTS_DYNAREC, 126, 126, 42, 42, 168 },
+            { .name = "", 0 }
+        }
+    },
+
     {
         .package       = CPU_PKG_SOCKET370 | CPU_PKG_SLOT1 | CPU_PKG_SLOT2,
         .manufacturer  = "Intel",

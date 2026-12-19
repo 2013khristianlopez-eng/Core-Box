@@ -2788,6 +2788,7 @@ cpu_set(void)
             break;
 
         case CPU_PENTIUM4W:
+        case CPU_PENTIUM4N:
 #ifdef USE_DYNAREC
             x86_setopcodes(ops_386, ops_genericintel_0f, dynarec_ops_386, dynarec_ops_genericintel_0f);
             if (fpu_softfloat) {
@@ -4105,6 +4106,7 @@ cpu_CPUID(void)
             break;
 
         case CPU_PENTIUM4W:
+        case CPU_PENTIUM4N:
             if (!EAX) {
                 EAX = 0x00000002;
                 EBX = 0x756e6547;
@@ -4518,6 +4520,7 @@ cpu_ven_reset(void)
             break;
 
         case CPU_PENTIUM4W:
+        case CPU_PENTIUM4N:
             msr.mtrr_cap = 0x00000508ULL;
             msr.apic_base = 0xFEE00000ULL | (1 << 11) | (1 << 8);
             break;
@@ -7062,6 +7065,7 @@ i686_invalid_wrmsr:
             break;
             }
         case CPU_PENTIUM4W:
+        case CPU_PENTIUM4N:
         {
             switch(ECX)
             {
