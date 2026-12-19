@@ -32613,6 +32613,44 @@ const machine_t machines[] = {
         .net_device = NULL,
         .aliases                  = { "" }
     },
+        {
+        .name = "[Intel i845] Core-Box Socket 775 Bridge",
+        .internal_name = "platinix2_775",
+        .type = MACHINE_TYPE_SOCKET775,
+        .chipset = MACHINE_CHIPSET_INTEL_I845,
+        .init = machine_at_platinix2_init,
+        .p1_handler = NULL,
+        .gpio_handler = NULL,
+        .available_flag = MACHINE_AVAILABLE,
+        .gpio_acpi_handler = NULL,
+        .cpu = {
+            .package = CPU_PKG_SOCKET775,
+            .block = CPU_BLOCK_NONE,
+            .min_bus = 100000000,
+            .max_bus = 200000000,
+            .min_voltage = 1200,
+            .max_voltage = 3500,
+            .min_multi = 1.0,
+            .max_multi = 24.0
+        },
+        .bus_flags = MACHINE_PS2_NOISA,
+        .flags = MACHINE_IDE_DUAL | MACHINE_SOUND | MACHINE_APM | MACHINE_ACPI | MACHINE_USB,
+        .ram = {
+            .min = 262144,
+            .max = 3145728,
+            .step = 262144
+        },
+        .nvrmask = 255,
+        .jumpered_ecp_dma = 0,
+        .default_jumpered_ecp_dma = -1,
+        .kbc_device = NULL,
+        .fdc_device = NULL,
+        .vid_device = NULL,
+        .snd_device = NULL,
+        .net_device = NULL,
+        .aliases = { "platinix2", "" }
+    },
+
 
     /* Miscellaneous/Fake/Hypervisor machines */
     /* Has a Winbond W83977F Super I/O chip with on-chip KBC with AMIKey-2 KBC
