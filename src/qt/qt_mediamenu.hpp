@@ -94,6 +94,9 @@ public:
     void usbToggle(int slot);
     void usbUpdateMenu(int slot);
 
+    /* Shows the separators between the groups that have entries. */
+    void updateSeparators();
+
     /* USB ports: plug a flash drive into port, or swap or unplug it. */
     void    usbPortMenusFollow(int n);
     void    usbPortUpdateMenu(int port);
@@ -114,8 +117,10 @@ private:
     void updateStepActions(media_kind_t kind, int id);
     void stepImage(media_kind_t kind, int id, int dir);
 
-    /* What each drive had when the history last looked; the previous image of the next change. */
-    QString lastPaths[MEDIA_KIND_MAX][32];
+    /* What each drive had when the history last looked: the image, and what was mounted to get it, which is the
+       previous entry of the next change. */
+    QString lastPaths[MEDIA_KIND_MAX][MEDIA_MAX_DRIVES];
+    QString lastSources[MEDIA_KIND_MAX][MEDIA_MAX_DRIVES];
 
     /* The entries for the next and previous image of a set, for the drives that have them. */
     QMap<int, QAction *> nextActions[MEDIA_KIND_MAX];
@@ -154,9 +159,9 @@ private:
     int floppyEjectPos;
     int floppyImageHistoryPos[MAX_PREV_IMAGES];
 
-    int cdromMutePos[32];
-    int cdromEjectPos[32];
-    int cdromImageHistoryPos[32][MAX_PREV_IMAGES];
+    int cdromMutePos[MEDIA_MAX_DRIVES];
+    int cdromEjectPos[MEDIA_MAX_DRIVES];
+    int cdromImageHistoryPos[MEDIA_MAX_DRIVES][MAX_PREV_IMAGES];
 
     int rdiskEjectPos;
     int rdiskImageHistoryPos[MAX_PREV_IMAGES];

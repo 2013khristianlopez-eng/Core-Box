@@ -44,6 +44,8 @@
 #define PC9801BX4_BACKUP_RAM_FILE "pc9801bx4_sram.nvr"
 #define PC9821XE10_BACKUP_RAM_FILE "pc9821xe10_sram.nvr"
 #define PC9821AP2_MEMSW_FILE      "pc9821ap2_memsw.nvr"
+#define PC9821AN_BACKUP_RAM_FILE  "pc9821an_sram.nvr"
+#define PC9821AN_MEMSW_FILE       "pc9821an_memsw.nvr"
 #define PC98_MEMSW_FILE           "pc98_memsw.nvr"
 
 #define PC98_DEFAULT_ACTIVE_START 25u
@@ -121,6 +123,7 @@ struct pc98_86box_t {
     uint128_t        gdc_clock_denominator[2];
     uint32_t         raster_clock_remainder;
     uint64_t         vram_page_deadline;
+    uint8_t          gdc_write_wait[2];
     uint8_t          vram_write_read;
     uint8_t          in_vsync;
     uint8_t          in_vblank[2]; /* text, graphics GDC */
@@ -175,7 +178,7 @@ static void pc98_gdc_sync(pc98_86box_t *d);
 static void pc98_ap2_apply_sound_switch(pc98_86box_t *d);
 static void pc98_gdc_schedule(pc98_86box_t *d);
 static void pc98_vram_begin(pc98_86box_t *d, unsigned index, int write);
-static void pc98_vram_stall(pc98_86box_t *d, unsigned index, uint32_t clocks);
+static void pc98_gdc_stall(pc98_86box_t *d, unsigned index, uint32_t clocks);
 
 static void
 pc98_graph_write(pc98_plane_map_t *m, uint16_t off,
@@ -186,7 +189,7 @@ pc98_graph_write(pc98_plane_map_t *m, uint16_t off,
     if (m->dev->vram_write_read) {
         pc98_gvram_capture(&m->dev->core, off, before);
         captured = before;
-        pc98_vram_stall(m->dev, 1, 2); /* Write follows the captured read. */
+        pc98_gdc_stall(m->dev, 1, 2); /* Write follows the captured read. */
     }
     pc98_gvram_write16_latched(&m->dev->core, m->plane, off, val, mask, captured);
 }
@@ -616,6 +619,14 @@ pc98_outb(uint16_t port, uint8_t val, void *priv)
 {
     pc98_86box_t *d = (pc98_86box_t *) priv;
     pc98_gdc_sync(d);
+    if ((port == 0x60 || port == 0x62 || port == 0xa0 || port == 0xa2) && TIMER_USEC) {
+        /* Model the host interface pacing writes to each GDC at one byte
+         * per four 2xWCLK cycles (NEC uPD7220/7220A User's Manual, 5-2).
+         * The FIFO can still overflow while the command processor is busy. */
+        unsigned index = port >= 0xa0;
+        pc98_gdc_stall(d, index, d->gdc_write_wait[index]);
+        d->gdc_write_wait[index] = 4;
+    }
     if (port == 0x09a0u) {
         pc98_video_ext2_ff_out(&d->core, val);
     } else {
@@ -1666,6 +1677,9 @@ pc98_gdc_sync(pc98_86box_t *d)
             uint128_t numerator           = ((uint128_t) elapsed << 32) * pc98_dot_clock_hz(d) + d->gdc_clock_remainder[index];
             uint64_t  clocks              = (uint64_t) (numerator / previous);
             d->gdc_clock_remainder[index] = numerator % previous;
+            uint8_t wait = d->gdc_write_wait[index];
+            if (wait)
+                d->gdc_write_wait[index] = clocks >= wait ? 0 : (uint8_t) (wait - clocks);
             while (clocks) {
                 uint32_t step = clocks > UINT32_MAX ? UINT32_MAX : (uint32_t) clocks;
                 upd7220_advance(g, step);
@@ -1686,7 +1700,7 @@ pc98_gdc_sync(pc98_86box_t *d)
 }
 
 static void
-pc98_vram_stall(pc98_86box_t *d, unsigned index, uint32_t clocks)
+pc98_gdc_stall(pc98_86box_t *d, unsigned index, uint32_t clocks)
 {
     if (!clocks)
         return;
@@ -1721,11 +1735,11 @@ pc98_vram_begin(pc98_86box_t *d, unsigned index, int write)
     if (!phases) {
         /* CPU-source readback and shifter priming clock internal latches,
          * leaving the GDC memory bus available throughout. */
-        pc98_vram_stall(d, index, 2);
+        pc98_gdc_stall(d, index, 2);
         return;
     }
     uint32_t finish = upd7220_host_bus_begin(g);
-    pc98_vram_stall(d, index, finish);
+    pc98_gdc_stall(d, index, finish);
 
     /* The GDC manual defines two clocks per normal memory cycle, four for
      * RMW. Charger planes operate in parallel, not as four CPU accesses.
@@ -1734,8 +1748,8 @@ pc98_vram_begin(pc98_86box_t *d, unsigned index, int write)
     d->vram_write_read = write && phases == (PC98_VRAM_READ | PC98_VRAM_WRITE);
     uint32_t cost      = d->vram_write_read ? 4 : 2;
     uint32_t wait      = upd7220_host_bus_wait(g, cost);
-    pc98_vram_stall(d, index, wait);
-    pc98_vram_stall(d, index, 2); /* Read or single write; RMW write follows. */
+    pc98_gdc_stall(d, index, wait);
+    pc98_gdc_stall(d, index, 2); /* Read or single write; RMW write follows. */
 }
 
 static void
@@ -1936,7 +1950,7 @@ pc98_raster_limits(const pc98_86box_t *d, uint16_t *total_lines,
     unsigned active = (unsigned) g->vbp + g->al;
     unsigned top    = g->vbp;
 
-    if (!g->al || !g->vs || total <= active || total > 1024u) {
+    if (!g->al || !g->vs || total <= active) {
         total        = PC98_DEFAULT_TOTAL_LINES;
         active       = PC98_DEFAULT_ACTIVE_END;
         top          = PC98_DEFAULT_ACTIVE_START;
@@ -2102,6 +2116,7 @@ pc98_arm_raster(pc98_86box_t *d, unsigned first_vsync_us)
     d->in_vblank[0] = d->in_vblank[1] = 1;
     d->raster_line  = 0;
     pc98_update_layout(d);
+    memset(d->gdc_write_wait, 0, sizeof(d->gdc_write_wait));
     memset(d->gdc_clock_remainder, 0, sizeof(d->gdc_clock_remainder));
     for (unsigned i = 0; i < 2; i++)
         d->gdc_clock_denominator[i] = (uint128_t) TIMER_USEC * (1000000u * pc98_gdc_clock_divisor(d, i));
@@ -2375,6 +2390,19 @@ pc9821ap2_available(void)
 }
 
 static int
+pc9821an_available(void)
+{
+    return pc9821an_ipl_available() && pc98_rom_has_size(PC98_FONT_PATH, PC98_FONT_DUMP_SIZE) && pc98_rom_has_size(PC98_KANJI_X01_PATH, 0x8000u) && pc98_rom_has_size(PC98_KANJI_X02_PATH, 0x8000u) && pc98_rom_has_size(PC98_KANJI_X03_PATH, 0x8000u) && pc98_rom_has_size(PC98_KANJI_X04_PATH, 0x8000u);
+}
+
+/* The A-Mate family's memory-switch NVR file. */
+static const char *
+pc98_ap2_memsw_file(void)
+{
+    return (pc98_board_variant == PC98_VARIANT_AN) ? PC9821AN_MEMSW_FILE : PC9821AP2_MEMSW_FILE;
+}
+
+static int
 pc98_fonts_available(void)
 {
     return pc98_rom_has_size(PC98_FONT_PATH, PC98_FONT_DUMP_SIZE) && pc98_rom_has_size(PC98_KANJI_X01_PATH, 0x8000u) && pc98_rom_has_size(PC98_KANJI_X02_PATH, 0x8000u) && pc98_rom_has_size(PC98_KANJI_X03_PATH, 0x8000u) && pc98_rom_has_size(PC98_KANJI_X04_PATH, 0x8000u);
@@ -2392,7 +2420,7 @@ static const char *
 pc98_backup_ram_file(pc98_model_t model)
 {
     if (model == PC98_MODEL_AP2)
-        return PC9821AP2_BACKUP_RAM_FILE;
+        return (pc98_board_variant == PC98_VARIANT_AN) ? PC9821AN_BACKUP_RAM_FILE : PC9821AP2_BACKUP_RAM_FILE;
     if (model == PC98_MODEL_BX4)
         return (pc98_board_variant == PC98_VARIANT_XE10) ? PC9821XE10_BACKUP_RAM_FILE : PC9801BX4_BACKUP_RAM_FILE;
     return NULL;
@@ -2447,7 +2475,7 @@ pc98_memsw_load(pc98_86box_t *d)
     d->memsw_dirty = 0;
     if (d->core.model == PC98_MODEL_AP2) {
         uint8_t memsw[sizeof(d->core.memsw)];
-        FILE   *f = nvr_fopen(PC9821AP2_MEMSW_FILE, "rb");
+        FILE   *f = nvr_fopen((char *) pc98_ap2_memsw_file(), "rb");
 
         if (!f)
             return;
@@ -2470,7 +2498,7 @@ static int
 pc98_memsw_save(pc98_86box_t *d)
 {
     if (d->core.model == PC98_MODEL_AP2) {
-        FILE *f = nvr_fopen(PC9821AP2_MEMSW_FILE, "wb");
+        FILE *f = nvr_fopen((char *) pc98_ap2_memsw_file(), "wb");
 
         if (!f)
             return 0;
@@ -2904,6 +2932,30 @@ const device_t pc9821ap2_video_device = {
     .config        = pc9821ap2_video_config
 };
 
+/* The PC-9821An/U8W's S3 is on the motherboard (PC-9821A-E01 equivalent, a
+ * dedicated connector under the C-Bus unit), modelled as the Ap2's G8PHH
+ * design; one teardown gives it 2 MB of VRAM.  The An/C9T instead has an
+ * MGA-II PC-9821A-E11 in slot 4. */
+static const device_config_t pc9821an_video_config[] = {
+    { .name = "onboard_s3", .description = "Onboard S3 86C928 (1 MB, An/U8W)",
+      .type = CONFIG_BINARY, .default_int = 0 },
+    { .name = "", .type = CONFIG_END }
+};
+
+const device_t pc9821an_video_device = {
+    .name          = "NEC PC-9821 dual GDC + GRCG/EGC/PEGC",
+    .internal_name = "pc9821an_video",
+    .flags         = DEVICE_ONBOARD,
+    .local         = PC98_MODEL_AP2,
+    .init          = pc98_init,
+    .close         = pc98_close,
+    .reset         = pc98_reset,
+    .available     = pc9821an_available,
+    .speed_changed = pc98_speed_changed,
+    .force_redraw  = pc98_force_redraw,
+    .config        = pc9821an_video_config
+};
+
 static const device_config_t pc9801bx4_video_config[] = {
     { .name        = "linear_line_doubling",
       .description = "Linear interpolation (200-line graphics)",
@@ -2917,7 +2969,7 @@ static const device_config_t pc9801bx4_video_config[] = {
 };
 
 const device_t pc9801bx4_video_device = {
-    .name          = "NEC PC-9801BX4 legacy graphics (experimental)",
+    .name          = "NEC PC-9801BX4 graphics",
     .internal_name = "pc9801bx4_video",
     .flags         = DEVICE_ONBOARD,
     .local         = PC98_MODEL_BX4,
@@ -2942,7 +2994,7 @@ static const device_config_t pc9821xe10_video_config[] = {
 };
 
 const device_t pc9821xe10_video_device = {
-    .name          = "NEC PC-9821Xe10 graphics (experimental)",
+    .name          = "NEC PC-9821Xe10 graphics",
     .internal_name = "pc9821xe10_video",
     .flags         = DEVICE_ONBOARD,
     .local         = PC98_MODEL_BX4,
@@ -2958,7 +3010,7 @@ const device_t pc9821xe10_video_device = {
 /* The DA is VX-class video: dual GDC, GRCG and EGC, 640x400.  What differs
  * is the firmware: 256 KiB in two EPROMs and a software-DIP setup menu. */
 const device_t pc9801da_video_device = {
-    .name          = "NEC PC-9801DA dual GDC + GRCG/EGC (experimental)",
+    .name          = "NEC PC-9801DA dual GDC + GRCG/EGC",
     .internal_name = "pc9801da_video",
     .flags         = DEVICE_ONBOARD,
     .local         = PC98_MODEL_DA,

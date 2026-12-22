@@ -477,6 +477,23 @@ const cpu_family_t cpu_families[] = {
                 .cache_write_cycles = 0,
                 .atclk_div          = 1
             },
+            {
+                .name               = "4.92",
+                .cpu_type           = CPU_8086_MAZOVIA,
+                .fpus               = fpus_8088,
+                .rspeed             = 4915200,
+                .multi              = 1,
+                .voltage            = 5000,
+                .edx_reset          = 0,
+                .cpuid_model        = 0,
+                .cyrix_id           = 0,
+                .cpu_flags          = 0,
+                .mem_read_cycles    = 0,
+                .mem_write_cycles   = 0,
+                .cache_read_cycles  = 0,
+                .cache_write_cycles = 0,
+                .atclk_div          = 1
+            },
             { .name = "", 0 }
         }
     },
@@ -5644,7 +5661,24 @@ const cpu_family_t cpu_families[] = {
                 .atclk_div          = 36
             },
             {
-                .name               = "333",
+                .name               = "333/66",
+                .cpu_type           = CPU_K6_2,
+                .fpus               = fpus_internal,
+                .rspeed             = 333333333,
+                .multi              = 5.0,
+                .voltage            = 2200,
+                .edx_reset          = 0x580,
+                .cpuid_model        = 0x580,
+                .cyrix_id           = 0,
+                .cpu_flags          = CPU_SUPPORTS_DYNAREC | CPU_REQUIRES_DYNAREC,
+                .mem_read_cycles    = 30,
+                .mem_write_cycles   = 30,
+                .cache_read_cycles  = 11,
+                .cache_write_cycles = 11,
+                .atclk_div          = 40
+            },
+            {
+                .name               = "333/95",
                 .cpu_type           = CPU_K6_2,
                 .fpus               = fpus_internal,
                 .rspeed             = 332500000,

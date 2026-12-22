@@ -711,6 +711,54 @@ test_gdc_clock_domains(void)
 }
 
 static void
+test_gdc_pram_burst(void)
+{
+    pc98_86box_t  *d         = new_video_core();
+    const uint64_t saved_tsc = tsc, saved_usec = TIMER_USEC;
+    TIMER_USEC = 21ULL << 32;
+    tsc        = 0;
+    setup_clock_test(d);
+
+    /* Policenauts ends a screen shake with two sets of indexed PRAM writes.
+     * Both repeat the last byte. Losing the second SAD low byte leaves 0040h. */
+    static const uint8_t scroll[][8] = {
+        { 0x40, 0x01, 0x80, 0x18, 0, 0, 0x80, 0 },
+        { 0x00, 0x00, 0x00, 0x19, 0, 0, 0x00, 0 }
+    };
+    for (unsigned i = 0; i < 2; i++) {
+        for (unsigned j = 0; j < 9; j++) {
+            unsigned addr = j < 8 ? j : 7;
+            pc98_outb(0xa2, 0x70 + addr, d);
+            tsc += 30;
+            pc98_outb(0xa0, scroll[i][addr], d);
+            tsc += 30;
+        }
+    }
+    tsc += 2000;
+    pc98_gdc_sync(d);
+    upd7220_partition_t area;
+    upd7220_get_graphics_partition(&d->core.graph_gdc, 0, &area);
+    CHECK(area.sad == 0 && area.len == 400);
+
+    /* The two chips can accept commands independently. Their data ports
+     * share the respective command port's recovery time. */
+    uint64_t start = tsc;
+    uint64_t text  = pc98_gdc_deadline(d, 0, 4);
+    uint64_t graph = pc98_gdc_deadline(d, 1, 4);
+    pc98_outb(0xa2, 0x70, d);
+    pc98_outb(0x62, 0x70, d);
+    CHECK(tsc == start);
+    pc98_outb(0x60, 0, d);
+    CHECK(tsc == start + text);
+    pc98_outb(0xa0, 0, d);
+    CHECK(tsc == start + graph);
+
+    free_video_core(d);
+    tsc        = saved_tsc;
+    TIMER_USEC = saved_usec;
+}
+
+static void
 test_gdc_vertical_blank_status(void)
 {
     pc98_86box_t *d     = new_video_core();
@@ -750,6 +798,23 @@ test_gdc_vertical_blank_status(void)
     d->raster_line  = 9;
     d->raster_phase = 4;
     pc98_scan_tick(d); /* Back porch keeps blanking after VSYNC falls. */
+    CHECK((pc98_video_in8(&d->core, 0x60) & status_bits) == UPD7220_SR_HBLANK);
+
+    /* Zero vertical fields give 64 + 1024 + 64 + 32 raster lines. */
+    const uint8_t maximum[] = { 0x20, 0x4e, 0x07, 0x1c, 0x09, 0x80, 0, 0 };
+    pc98_video_out8(&d->core, 0x62, 0x0e);
+    for (unsigned i = 0; i < sizeof(maximum); i++)
+        pc98_video_out8(&d->core, 0x60, maximum[i]);
+    upd7220_advance(&d->core.text_gdc, 64);
+    pc98_update_layout(d);
+    d->raster_line  = 1151;
+    d->raster_phase = 4;
+    pc98_scan_tick(d);
+    CHECK((pc98_video_in8(&d->core, 0x60) & status_bits) == status_bits);
+    d->raster_line  = 1183;
+    d->raster_phase = 4;
+    pc98_scan_tick(d);
+    CHECK(d->raster_line == 0);
     CHECK((pc98_video_in8(&d->core, 0x60) & status_bits) == UPD7220_SR_HBLANK);
 
     pc98_active = saved;
@@ -1260,6 +1325,7 @@ main(void)
     test_raster_page_switch();
     test_pic_special_fully_nested_mode();
     test_gdc_clock_domains();
+    test_gdc_pram_burst();
     test_gdc_vertical_blank_status();
     test_vram_stock_waits_and_upgrades();
     test_ap2_backup_ram();
